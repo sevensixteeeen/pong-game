@@ -1,4 +1,4 @@
-# pong-name
+# pong-game
 
 ## Features included:
 ```
