@@ -1,51 +1,83 @@
 # Pong Game
 
-A classic two-player Pong game built with HTML5 Canvas, CSS, and vanilla JavaScript.
+A single-file Player vs. Computer Pong game built with HTML5 Canvas, CSS, and vanilla JavaScript. Move your paddle with the mouse or arrow keys and race the AI to 11 points.
+
+**Play it live:** https://sevensixteeeen.github.io/pong-game/
 
 ---
 
 ## 1. Tech Stack
-- **HTML5** — page structure and the `<canvas>` element
-- **CSS3** — layout and styling
-- **JavaScript** — game loop, physics, rendering, input handling
+Everything lives in one file, `index.html`, HTML markup, CSS (in a `<style>` block), and JavaScript (in a `<script>` block). No build step, no dependencies, no separate assets.
 
 ## 2. File Structure
 ```
 pong-game/
 ├── index.html
-├── style.css
-└── script.js
+├── LICENSE
+└── README.md
 ```
 
 ---
 
 ## 3. How to Run
-No build step needed, it's plain HTML/CSS/JS.
-
 ```bash
-# Option 1: open directly in a browser
+# just open it, no server required
 open index.html      # macOS
 start index.html      # Windows
-
-# Option 2: serve locally (avoids some browsers restricting local file access)
-npx serve .
 ```
 
 ---
 
 ## 4. Controls
 
-| Player | Move Up | Move Down |
-|---|---|---|
-| Player 1 (left paddle) | `W` | `S` |
-| Player 2 (right paddle) | `↑` | `↓` |
+| Action | Input |
+|---|---|
+| Move your paddle (left) | Mouse Y-position, or `↑` / `↓` arrow keys |
+| Reset the game | "Reset Game" button |
 
-> Update this table if your key bindings differ.
+The right paddle is controlled by the computer, there's no second-player mode.
+
+**Win condition:** first to 11 points. On a win, an alert shows the final score and the game resets to 0-0.
 
 ---
 
-## 5. How the Game Loop Works
-The core of the game is a loop that runs on every animation frame: update the state, redraw the canvas, repeat.
+## 5. Game Objects
+
+| Object | Details |
+|---|---|
+| Canvas | 800 × 400px, dark navy background (`#1a1a2e`) |
+| Paddles | 10px wide × 80px tall. Player paddle speed: 6px/frame. Computer paddle speed: 4.5px/frame |
+| Ball | 7px radius, starts at `dx: 5, dy: 5` |
+
+The player paddle is intentionally faster than the computer's, that speed gap is what makes the AI beatable.
+
+---
+
+## 6. How It Works
+
+### The computer's AI
+The computer paddle doesn't track the ball perfectly, it only reacts once the ball drifts more than 35px from its paddle's center. That dead zone (combined with its slower speed) is what gives it a human-like, beatable feel instead of playing a perfect, unbeatable game:
+
+```javascript
+const computerPaddleCenter = computerPaddle.y + computerPaddle.height / 2;
+if (computerPaddleCenter < ball.y - 35) {
+    computerPaddle.y += computerPaddle.speed;
+} else if (computerPaddleCenter > ball.y + 35) {
+    computerPaddle.y -= computerPaddle.speed;
+}
+```
+
+### Ball physics: spin and speed-up
+Hitting the ball off-center adds "spin", the further from the paddle's middle it lands, the more its vertical direction shifts. Every paddle hit also speeds the ball up by 5%, so rallies get progressively harder to keep alive:
+
+```javascript
+const deltaY = ball.y - (playerPaddle.y + playerPaddle.height / 2);
+ball.dy += deltaY * 0.1;   // spin based on hit position
+ball.dx *= 1.05;           // gradual speed increase
+```
+
+### The game loop
+Standard `requestAnimationFrame` loop: update state, redraw the canvas, repeat.
 
 ```javascript
 function gameLoop() {
@@ -53,53 +85,36 @@ function gameLoop() {
     draw();
     requestAnimationFrame(gameLoop);
 }
-
-function update() {
-    ball.x += ball.dx;
-    ball.y += ball.dy;
-
-    // bounce off top/bottom walls
-    if (ball.y <= 0 || ball.y >= canvas.height) {
-        ball.dy *= -1;
-    }
-
-    // paddle collision, scoring, etc.
-}
-
-function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawPaddle(player1);
-    drawPaddle(player2);
-    drawBall(ball);
-    drawScore();
-}
-
-gameLoop();
 ```
 
-`requestAnimationFrame` syncs the loop to the browser's refresh rate (usually 60fps), which is why it's preferred over `setInterval` for animation.
+`update()` handles paddle movement, AI, ball motion, wall/paddle collisions, and scoring. `draw()` clears the canvas and redraws the center line, paddles, and ball each frame.
 
 ---
 
-## 6. Features
-- Two-paddle local multiplayer
-- Ball physics: wall bounce and paddle collision
-- Live score tracking
-- Keyboard-driven paddle movement
+## 7. Features
+- Player vs. computer with a beatable, dead-zone-based AI
+- Dynamic ball spin based on paddle hit position
+- Progressive difficulty (ball speeds up 5% per hit)
+- Dual input: mouse or arrow keys
+- Live scoreboard, win detection at 11 points, one-click reset
 
-## 7. Possible Improvements
-- Single-player mode with a simple AI opponent
-- Sound effects on paddle hit / score
-- Increasing ball speed over time for difficulty ramp
+## 8. Possible Improvements
+- Local two-player mode (second set of keybinds for the right paddle)
+- Difficulty selector (adjust computer speed / dead zone)
+- Sound effects on paddle hit, wall bounce, and score
 - Touch controls for mobile
-- Pause / restart button
+- Pause functionality
 
 ---
 
-## 8. Quick Mental Model
-- The canvas is fully cleared and redrawn every frame, nothing persists visually between frames on its own
-- Game state (paddle positions, ball position/velocity, score) lives in JS variables, the canvas just renders whatever that state currently is
-- Collision detection is just checking if the ball's coordinates overlap a paddle's bounding box
+## 9. Quick Mental Model
+- Everything (HTML/CSS/JS) is in one file, there's nothing to bundle or link
+- The canvas is fully cleared and redrawn every frame, `draw()` never assumes anything persists
+- Game state (paddle positions, ball position/velocity, scores) lives in plain JS objects, the canvas just renders whatever that state currently is
+- The AI's "skill" comes from two knobs: dead zone size (35px) and paddle speed (4.5 vs. the player's 6)
+
+## License
+MIT, see `LICENSE`.
 
 ## Resources
 - MDN Canvas API: https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API
