@@ -145,6 +145,10 @@
         window.addEventListener('keyup', (e) => {
             keys[e.key] = false;
         });
+        window.addEventListener('blur', () => {
+            keys['ArrowUp'] = false;
+            keys['ArrowDown'] = false;
+        });
 
         // Mouse controls
         canvas.addEventListener('mousemove', (e) => {
